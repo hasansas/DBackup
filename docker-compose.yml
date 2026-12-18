@@ -1,0 +1,37 @@
+services:
+  dbackup:
+    image: ${DBACKUP_IMAGE:?Set DBACKUP_IMAGE in .env}:${DBACKUP_VERSION:?Set DBACKUP_VERSION in .env}
+    container_name: ${DBACKUP_CONTAINER_NAME:?Set DBACKUP_CONTAINER_NAME in .env}
+    restart: ${DBACKUP_RESTART_POLICY:?Set DBACKUP_RESTART_POLICY in .env}
+    stop_grace_period: ${DBACKUP_STOP_GRACE_PERIOD:?Set DBACKUP_STOP_GRACE_PERIOD in .env}
+    ports:
+      - "${DBACKUP_HOST:?Set DBACKUP_HOST in .env}:${DBACKUP_PORT:?Set DBACKUP_PORT in .env}:${PORT:?Set PORT in .env}"
+    environment:
+      PORT: ${PORT:?Set PORT in .env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL in .env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?Set TRUSTED_PROXIES in .env}
+      TRUSTED_PROXY_HEADER: ${TRUSTED_PROXY_HEADER:?Set TRUSTED_PROXY_HEADER in .env}
+      DISABLE_HTTPS: ${DISABLE_HTTPS:?Set DISABLE_HTTPS in .env}
+      TZ: ${TZ:?Set TZ in .env}
+      LOG_LEVEL: ${LOG_LEVEL:?Set LOG_LEVEL in .env}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      SQLITE_WAL_MODE: ${SQLITE_WAL_MODE:?Set SQLITE_WAL_MODE in .env}
+      PUID: ${PUID:?Set PUID in .env}
+      PGID: ${PGID:?Set PGID in .env}
+    volumes:
+      - dbackup_data:/data
+      - dbackup_backups:/backups
+    logging:
+      driver: ${DBACKUP_LOG_DRIVER:?Set DBACKUP_LOG_DRIVER in .env}
+      options:
+        max-size: ${DBACKUP_LOG_MAX_SIZE:?Set DBACKUP_LOG_MAX_SIZE in .env}
+        max-file: "${DBACKUP_LOG_MAX_FILES:?Set DBACKUP_LOG_MAX_FILES in .env}"
+
+volumes:
+  dbackup_data:
+    name: ${DBACKUP_DATA_VOLUME:?Set DBACKUP_DATA_VOLUME in .env}
+  dbackup_backups:
+    name: ${DBACKUP_BACKUPS_VOLUME:?Set DBACKUP_BACKUPS_VOLUME in .env}
