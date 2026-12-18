@@ -1,10 +1,22 @@
-# DBackup dengan Docker Compose
+# DBackup: Setup Global dengan Docker Compose
+
+Panduan ini berlaku untuk deployment DBackup yang digunakan mencadangkan database berbagai aplikasi. Contoh penggunaan memakai nama aplikasi `RESTful-API`, database PostgreSQL `appdb`, dan akun dump `app_dump`; ganti sesuai lingkungan Anda. Koneksi sumber dan job ditambahkan melalui dashboard sehingga deployment tidak terikat pada satu aplikasi.
+
+| Kebutuhan | Dokumentasi |
+| --- | --- |
+| Instalasi, `.env`, Docker Compose, update, dan penyimpanan | README ini |
+| Menghentikan dan menjalankan kembali aplikasi | [Stop, start, dan down](#menghentikan-dan-menjalankan-kembali) |
+| Koneksi PostgreSQL, Google OAuth, jadwal, dan retensi | [Panduan auto backup dan Google Drive](panduan-auto-backup-dbackup-google-drive.md) |
+| Pemulihan email/password akun lokal DBackup | [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md) |
+| Pembersih berdasarkan umur backup | [Google Apps Script](retention/google-drive-retention.gs) atau [rclone/Python](retention/rclone-retention.py) |
+
+Panduan penggunaan dan script retensi pendamping mengacu pada FULL backup PostgreSQL serta format metadata DBackup v5.1.0. Untuk sumber atau versi lain, sesuaikan konfigurasi dan uji kompatibilitas; script retensi tidak otomatis berlaku untuk semua jenis backup. [Dokumentasi DBackup](https://docs.dbackup.app/).
 
 Pengaturan deployment ada di `.env`, termasuk host, port, kunci, image, volume, HTTPS, proxy, timezone, dan log. Compose menghentikan validasi jika variabel wajib belum diisi. Nama layanan `dbackup` dan lokasi mount internal `/data` serta `/backups` mengikuti struktur aplikasi.
 
 ## Instalasi baru
 
-Siapkan Docker, Docker Compose, dan OpenSSL. Dari direktori ini:
+Siapkan Docker, Docker Compose v2, dan OpenSSL. Salin folder deployment ke lokasi pilihan Anda, misalnya `/srv/DBackup`, lalu jalankan dari folder yang berisi `docker-compose.yml`:
 
 ```bash
 cp -n .env.example .env
@@ -37,6 +49,25 @@ Simpan `.env` di tempat aman terpisah dari server. Jika enkripsi file backup dia
 
 `DATABASE_URL` bukan koneksi PostgreSQL yang akan dicadangkan. Koneksi database sumber, OAuth Google Drive, jadwal, dan retensi diatur melalui dashboard. `TZ` tidak menentukan jadwal: atur **Scheduler Timezone** ke `Asia/Jakarta` di UI.
 
+Nama database, username, dan nama aplikasi contoh tidak perlu ditambahkan ke `.env` deployment. Tambahkan source, profil Vault, destination, dan job untuk setiap aplikasi melalui dashboard. Gunakan nama yang membedakan aplikasi/lingkungan serta folder tujuan dan kebijakan retensi yang sesuai; jangan mengarahkan pembersih satu job ke seluruh folder backup aplikasi lain.
+
+### Docker context
+
+Semua perintah operasional memakai `docker compose` langsung. Periksa engine tujuan sebelum startup, backup konfigurasi, atau update:
+
+```bash
+docker context show
+docker context ls
+```
+
+Jika deployment berada pada Docker Engine native, pilih context untuk terminal tersebut:
+
+```bash
+export DOCKER_CONTEXT=default
+```
+
+Untuk Docker Desktop di Linux, gunakan `export DOCKER_CONTEXT=desktop-linux` jika context tersebut tersedia. Sesuaikan nama berdasarkan `docker context ls`. Jalankan `export` pada terminal baru bila diperlukan; menulis `DOCKER_CONTEXT` hanya dalam `.env` Compose tidak memilih engine Docker CLI. Named volume berada pada engine yang dipilih; memilih engine lain tidak memindahkan data deployment lama.
+
 ## Jalankan dan terapkan perubahan
 
 ```bash
@@ -55,6 +86,51 @@ ssh -L 3377:127.0.0.1:3377 pengguna@alamat-server
 ```
 
 Biarkan SSH terhubung lalu buka alamat browser yang sama. Jika port host diubah, sesuaikan `BETTER_AUTH_URL`, SSH tunnel, dan redirect URI Google. Jika memakai domain dengan reverse proxy yang mengakhiri TLS, gunakan URL HTTPS domain sebagai `BETTER_AUTH_URL`, set `DISABLE_HTTPS=true`, dan isi `TRUSTED_PROXIES` dengan alamat proxy yang sebenarnya. Pastikan jaringan proxy dapat menjangkau DBackup. Lihat [panduan instalasi resmi](https://docs.dbackup.app/user-guide/installation).
+
+## Menghentikan dan menjalankan kembali
+
+Jalankan dari folder yang berisi `docker-compose.yml` dan gunakan [Docker context](#docker-context) yang sama dengan deployment. Aplikasi yang dijalankan dengan `docker compose up -d` tetap berjalan setelah terminal ditutup.
+
+Untuk menghentikan aplikasi sementara tanpa menghapus container:
+
+```bash
+docker compose stop
+```
+
+Untuk menjalankan kembali container yang dihentikan dengan `stop`:
+
+```bash
+docker compose start
+```
+
+Untuk menghentikan sekaligus menghapus container dan jaringan yang dikelola Compose:
+
+```bash
+docker compose down
+```
+
+Setelah `down`, buat dan jalankan kembali container dengan:
+
+```bash
+docker compose up -d
+```
+
+Periksa status, termasuk container yang berhenti:
+
+```bash
+docker compose ps -a
+```
+
+| Perintah | Efek |
+| --- | --- |
+| `docker compose stop` | Menghentikan container; container dan volume tetap ada |
+| `docker compose start` | Menjalankan kembali container yang sudah ada; tidak menerapkan perubahan `.env` |
+| `docker compose down` | Menghentikan dan menghapus container/jaringan Compose; named volume tetap ada tanpa opsi `-v` |
+| `docker compose up -d` | Membuat/menjalankan container dan menerapkan perubahan konfigurasi jika diperlukan |
+
+Data DBackup pada named volume tetap tersimpan dengan `stop` atau `down` biasa. **Jangan menambahkan `-v` pada `down` untuk penghentian rutin**, karena opsi itu menghapus volume Compose, termasuk database konfigurasi dan backup lokal pada volume tersebut. Pertahankan nama volume yang sama saat menjalankan kembali aplikasi.
+
+Untuk penghentian terencana, tunggu job backup selesai. Selama DBackup berhenti, job terjadwal tidak dapat dijalankan. `DBACKUP_STOP_GRACE_PERIOD` mengatur batas waktu penghentian normal; batas ini bukan jaminan bahwa semua backup yang sedang berjalan akan selesai.
 
 ## Pembaruan manual
 
@@ -84,8 +160,25 @@ Untuk HTTPS langsung, gunakan `BETTER_AUTH_URL=https://localhost:3377` dan `DISA
 
 Untuk akun administrator yang terkunci, lihat [pemulihan akun langsung melalui SQLite](ACCOUNT-RECOVERY.md). Prosedur menyediakan skrip lokal dengan snapshot database sebelum perubahan; jangan mengganti kunci `.env` untuk mereset password.
 
-Named volume menghindari kebutuhan File Sharing direktori `/media` pada Docker Desktop. Volume `dbackup_backups` hanya menyediakan lokasi `/backups`; buat tujuan backup lokal di dashboard jika ingin menggunakannya. Jangan mengubah nama volume atau menjalankan `docker compose down -v` sebelum mencadangkan data: volume baru tidak otomatis mengimpor data lama, dan opsi `-v` menghapus volume Compose. Cadangkan data konfigurasi DBackup dan kuncinya selain file hasil backup database.
+Named volume menghindari kebutuhan File Sharing direktori host pada Docker Desktop. Volume `dbackup_backups` pada contoh hanya menyediakan lokasi `/backups`; buat tujuan backup lokal di dashboard jika ingin menggunakannya. Jangan mengubah nama volume atau menjalankan `docker compose down -v` sebelum mencadangkan data: volume baru tidak otomatis mengimpor data lama, dan opsi `-v` menghapus volume Compose. Cadangkan data konfigurasi DBackup dan kuncinya selain file hasil backup database.
 
-Ikuti [panduan backup dan integrasi Google Drive](../panduan-backup-database-otomatis-google-drive.md) untuk menambahkan PostgreSQL, mengotorisasi Google Drive, membuat jadwal, dan menguji restore.
+Ikuti [panduan auto backup DBackup dan Google Drive](panduan-auto-backup-dbackup-google-drive.md) untuk menambahkan PostgreSQL, mengotorisasi Google Drive, membuat jadwal, menguji restore, dan mengatur masa simpan. Panduan mencakup retensi bawaan serta dua opsi tambahan: Google Apps Script dan rclone.
 
-Untuk penggunaan harian, kebijakan masa simpan, dan penghapusan file lama, lihat [panduan auto backup DBackup dan Google Drive](../panduan-auto-backup-dbackup-google-drive.md). Panduan tersebut mencakup retensi bawaan serta dua opsi tambahan: Google Apps Script dan rclone.
+## Struktur folder
+
+```text
+DBackup/
+├── docker-compose.yml
+├── .env.example
+├── .env                       # Konfigurasi pribadi; diabaikan Git
+├── README.md
+├── panduan-auto-backup-dbackup-google-drive.md
+├── ACCOUNT-RECOVERY.md
+├── scripts/
+│   └── recover-account.cjs
+└── retention/
+    ├── google-drive-retention.gs
+    └── rclone-retention.py
+```
+
+Path `/srv/DBackup`, user Linux `backupops`, URL lokal, nama aplikasi, dan nama database pada contoh adalah nilai ilustrasi. Sesuaikan dengan server Anda sebelum menjalankan perintah atau memasang cron.
