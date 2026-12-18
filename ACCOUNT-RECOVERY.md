@@ -6,8 +6,10 @@ Skrip memperbarui tabel `User` untuk email dan `Account` dengan `providerId=cred
 
 ## 1. Temukan email yang terdaftar
 
+Jalankan dari folder deployment yang berisi `docker-compose.yml`. Path `/srv/DBackup` berikut adalah contoh; ganti sesuai lokasi instalasi Anda. Pilih Docker context deployment sesuai [README](README.md#docker-context) sebelum menjalankan perintah.
+
 ```bash
-cd /media/sasdev/Works1/DevOps/backup/dbackup
+cd /srv/DBackup
 docker compose exec -T dbackup sqlite3 /data/db/dbackup.db 'SELECT name, email FROM User;'
 ```
 
