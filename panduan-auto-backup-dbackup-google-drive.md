@@ -430,7 +430,7 @@ Buka **Jobs → New job**. Contoh konfigurasi yang disarankan:
 | Encryption | Pilih kunci vault bila data harus terenkripsi |
 | File names / Advanced | `{job_name}_yyyy-MM-dd_HH-mm-ss` |
 | Retention destination | [Kebijakan bawaan bagian 6](#6-penghapusan-otomatis-bawaan-dbackup), atau Everything/None jika memakai [satu pembersih eksternal](#7-dua-opsi-eksternal-untuk-batas-umur-x-hari) |
-| Notifications | Kanal yang menerima kegagalan dan hasil parsial |
+| Notifications | Pilih channel/template untuk hasil berhasil, parsial, dan gagal; lihat [panduan Telegram dan Slack](panduan-notifikasi-telegram-slack.md) untuk pembuatan koneksi dan pemasangannya pada job |
 
 Nama job menjadi nama folder; pola `{job_name}` pada filename mengubah karakter selain huruf/angka menjadi underscore. Karena itu job `appdb-daily` menghasilkan prefix file `appdb_daily_`. Gunakan waktu hingga detik agar run manual pada hari yang sama tidak menimpa nama backup harian. [Pembuatan job](https://docs.dbackup.app/user-guide/jobs/).
 
