@@ -7,6 +7,7 @@ Panduan ini berlaku untuk deployment DBackup yang digunakan mencadangkan databas
 | Instalasi, `.env`, Docker Compose, update, dan penyimpanan | README ini |
 | Menghentikan dan menjalankan kembali aplikasi | [Stop, start, dan down](#menghentikan-dan-menjalankan-kembali) |
 | Koneksi PostgreSQL, Google OAuth, jadwal, dan retensi | [Panduan auto backup dan Google Drive](panduan-auto-backup-dbackup-google-drive.md) |
+| Koneksi notifikasi Telegram/Slack, pengisian form, dan pemasangan pada job | [Panduan notifikasi Telegram dan Slack](panduan-notifikasi-telegram-slack.md) |
 | Pemulihan email/password akun lokal DBackup | [ACCOUNT-RECOVERY.md](ACCOUNT-RECOVERY.md) |
 | Pembersih berdasarkan umur backup | [Google Apps Script](retention/google-drive-retention.gs) atau [rclone/Python](retention/rclone-retention.py) |
 
@@ -173,6 +174,7 @@ DBackup/
 ├── .env                       # Konfigurasi pribadi; diabaikan Git
 ├── README.md
 ├── panduan-auto-backup-dbackup-google-drive.md
+├── panduan-notifikasi-telegram-slack.md
 ├── ACCOUNT-RECOVERY.md
 ├── scripts/
 │   └── recover-account.cjs
